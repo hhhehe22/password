@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>계정·비밀번호 오프라인 조회 시스템</title>
+  <style>
+    /* =========================================================
+       디자인 토큰 및 기본 설정 (외부 CDN 없이 100% 순수 CSS)
+       ========================================================= */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-input: #ffffff;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --border-color: #cbd5e1;
+      --border-light: #e2e8f0;
+
+      --brand-primary: #1d4ed8;
+      --brand-hover: #1e40af;
+      --brand-soft: #eff6ff;
+      --brand-border: #bfdbfe;
+
+      --success-text: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+
+      --warning-text: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+
+      --danger-text: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.12);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", "D2Coding", "SFMono-Regular", "Menlo", "Monaco", "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* 상단 헤더 */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .header-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .app-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .header-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    /* 오프라인 보안 배지 */
+    .security-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background-color: var(--success-bg);
+      border: 1px solid var(--success-border);
+      border-radius: var(--radius-md);
+      margin-bottom: 18px;
+    }
+
+    .security-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--success-text);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+      flex-shrink: 0;
+    }
+
+    /* 카드 공통 */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card.hidden {
+      display: none;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 버튼 공통 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--brand-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--brand-hover);
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--text-primary);
+      border-color: var(--border-color);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn-danger-outline {
+      background-color: #ffffff;
+      color: var(--danger-text);
+      border-color: var(--danger-border);
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: var(--danger-bg);
+    }
+
+    .btn-export {
+      background-color: #059669;
+      color: #ffffff;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
+    .btn-export:hover:not(:disabled) {
+      background-color: #047857;
+    }
+
+    .btn-link {
+      background: transparent;
+      border: none;
+      color: var(--brand-primary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 4px 6px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .btn-link:hover {
+      color: var(--brand-hover);
+    }
+
+    /* 파일 업로드 드롭존 */
+    .drop-zone {
+      border: 2px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      padding: 30px 18px;
+      text-align: center;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--brand-primary);
+      background-color: var(--brand-soft);
+    }
+
+    .drop-zone-icon {
+      color: var(--brand-primary);
+      margin-bottom: 8px;
+    }
+
+    .drop-zone-text {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0 0 4px;
+    }
+
+    .drop-zone-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .upload-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    /* 초간단 파일 상태 및 인라인 열 선택 바 (조회 카드 상단) */
+    .compact-file-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      background-color: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--radius-md);
+      font-size: 0.83rem;
+    }
+
+    .compact-file-bar.visible {
+      display: flex;
+    }
+
+    .compact-file-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .file-name-text {
+      font-weight: 700;
+      color: var(--brand-hover);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .record-count-pill {
+      background-color: #ffffff;
+      color: var(--brand-primary);
+      border: 1px solid var(--brand-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .compact-col-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .inline-select-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .inline-select-label select {
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      max-width: 155px;
+    }
+
+    /* 계정 조회 입력 영역 */
+    .lookup-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .account-input-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 18px 14px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+    }
+
+    .account-affix {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .account-num-input {
+      width: 136px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.1em;
+      color: var(--brand-primary);
+      background-color: var(--bg-input);
+      border: 2px solid var(--brand-primary);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .account-num-input:focus {
+      box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.18);
+    }
+
+    .account-num-input::placeholder {
+      color: #cbd5e1;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+    }
+
+    .lookup-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .range-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .lookup-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 공용 PC 보안 타이머 토글 */
+    .timer-toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .timer-toggle-wrap input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--brand-primary);
+      cursor: pointer;
+    }
+
+    /* 경고 / 안내 박스 */
+    .alert-box {
+      display: none;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 500;
+      margin-top: 12px;
+    }
+
+    .alert-box.visible {
+      display: block;
+    }
+
+    .alert-error {
+      background-color: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+    }
+
+    .alert-warning {
+      background-color: var(--warning-bg);
+      color: var(--warning-text);
+      border: 1px solid var(--warning-border);
+    }
+
+    /* 조회 결과 카드 */
+    .result-card {
+      display: none;
+      border: 2px solid var(--brand-border);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+
+    .result-card.visible {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .countdown-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-text);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .countdown-badge.visible {
+      display: inline-flex;
+    }
+
+    .result-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background-color: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+
+    .result-row:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .result-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+
+    .result-value-group {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .account-display {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    /* 비밀번호 가독성 강화 (0/O, 1/l, 특수기호 구분) */
+    .password-display {
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-variant-numeric: slashed-zero;
+      word-break: break-all;
+      line-height: 1.4;
+    }
+
+    .char-alpha {
+      color: #0f172a;
+    }
+
+    .char-num {
+      color: #1d4ed8;
+      background-color: #eff6ff;
+      border-radius: 4px;
+      padding: 0 2px;
+    }
+
+    .char-sym {
+      color: #dc2626;
+      background-color: #fef2f2;
+      border-radius: 4px;
+      padding: 0 2px;
+    }
+
+    .password-masked {
+      color: var(--text-muted);
+      letter-spacing: 0.2em;
+    }
+
+    .char-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    .result-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* 토스트 알림 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 1000;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 24px;
+    }
+
+    /* 배포용 HTML 생성 모달 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 900;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeIn 0.18s ease;
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-desc {
+      margin: 0 0 16px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    .form-help {
+      margin: 5px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    /* 배포 파일 잠금 화면 */
+    .lock-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .lock-form .form-input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    @media (max-width: 600px) {
+      .card {
+        padding: 16px;
+      }
+      .account-affix {
+        font-size: 0.95rem;
+      }
+      .account-num-input {
+        width: 114px;
+        font-size: 1.25rem;
+      }
+      .password-display {
+        font-size: 1.35rem;
+      }
+      .lookup-controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .lookup-buttons {
+        width: 100%;
+      }
+      .lookup-buttons .btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 상단 헤더 -->
+    <header class="header">
+      <div class="header-title-group">
+        <div class="app-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>계정·비밀번호 조회 시스템</h1>
+          <p class="header-subtitle">cw0000-XXX@g.gne.go.kr (001 ~ 9999) 오프라인 조회 도구</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- 오프라인 보안 배지 -->
+    <div class="security-bar">
+      <div class="security-badge">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="securityBadgeText">100% 오프라인 로컬 처리 (파일 데이터가 외부 서버로 전송되지 않음)</span>
+      </div>
+    </div>
+
+    <!-- 배포 파일 접근 암호 입력 카드 (암호가 설정된 배포본에서만 표시) -->
+    <section id="lockCard" class="card hidden" aria-labelledby="lockTitle">
+      <div class="card-header">
+        <h2 class="card-title" id="lockTitle">접근 암호 입력</h2>
+      </div>
+      <p class="drop-zone-sub" style="margin-bottom: 10px;">
+        이 배포 파일은 보안을 위해 접근 암호로 보호되어 있습니다. 안내받은 암호를 입력해 주세요.
+      </p>
+      <form id="lockForm" class="lock-form" novalidate="">
+        <input type="password" id="unlockPasswordInput" class="form-input" placeholder="접근 암호를 입력하세요" autocomplete="off" value="">
+        <button type="submit" class="btn btn-primary">잠금 해제</button>
+      </form>
+      <div id="lockAlert" class="alert-box alert-error" role="alert"></div>
+    </section>
+
+    <!-- 파일 업로드 카드 (파일 로드 전 표시) -->
+    <section id="uploadCard" class="card" aria-labelledby="uploadTitle">
+      <div class="card-header">
+        <h2 class="card-title" id="uploadTitle">엑셀(.xlsx) 또는 CSV(.csv) 파일 불러오기</h2>
+      </div>
+
+      <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="엑셀 또는 CSV 파일 선택 또는 드래그 앤 드롭">
+        <div class="drop-zone-icon" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 12 15 15"></polyline>
+          </svg>
+        </div>
+        <p class="drop-zone-text">여기에 계정·비밀번호 파일을 끌어다 놓거나 클릭하여 선택하세요</p>
+        <p class="drop-zone-sub">브라우저 메모리에서만 읽히며, 창을 닫거나 파일 비우기를 누르면 즉시 삭제됩니다.</p>
+        <input type="file" id="fileInput" accept=".xlsx,.csv" hidden="">
+      </div>
+
+      <div class="upload-footer">
+        <button type="button" id="btnDownloadTemplate" class="btn-link">
+          양식 파일(.csv) 받기
+        </button>
+      </div>
+
+      <div id="fileAlert" class="alert-box alert-error" role="alert"></div>
+    </section>
+
+    <!-- 계정 번호 조회 카드 -->
+    <section id="lookupCard" class="card" aria-labelledby="lookupTitle">
+      <!-- 파일 로드 후 표시되는 초간단 인라인 파일 상태 & 열 선택 바 -->
+      <div id="compactFileBar" class="compact-file-bar">
+        <div class="compact-file-info">
+          <span class="file-name-text" id="loadedFileName" title="계정_비밀번호_양식.csv">계정_비밀번호_양식.csv</span>
+          <span class="record-count-pill" id="loadedRecordCount">총 104개 계정 로드됨</span>
+        </div>
+        <div class="compact-col-controls">
+          <label class="inline-select-label">
+            계정 열:
+            <select id="selectAccountCol" aria-label="계정 열 선택"></select>
+          </label>
+          <label class="inline-select-label">
+            비밀번호 열:
+            <select id="selectPasswordCol" aria-label="비밀번호 열 선택"></select>
+          </label>
+          <button type="button" id="btnOpenExportModal" class="btn btn-export">
+            배포용 HTML 만들기
+          </button>
+          <button type="button" id="btnClearMemory" class="btn btn-danger-outline">
+            파일 비우기
+          </button>
+        </div>
+      </div>
+
+      <div class="card-header">
+        <h2 class="card-title" id="lookupTitle">계정 번호 조회</h2>
+        <label class="timer-toggle-wrap" title="공용 PC 보안을 위해 조회 후 30초가 지나면 비밀번호를 자동으로 숨기고 화면을 비웁니다.">
+          <input type="checkbox" id="chkAutoHide" checked="">
+          <span>30초 후 자동 숨김</span>
+        </label>
+      </div>
+
+      <form id="lookupForm" class="lookup-form" novalidate="">
+        <div class="account-input-wrapper">
+          <span class="account-affix" id="accountPrefixDisplay">cw2180-</span>
+          <input type="text" id="accountNumInput" class="account-num-input" inputmode="numeric" maxlength="4" placeholder="001 ~ 9999" autocomplete="off" aria-label="계정 숫자 1~4자리 입력" value="">
+          <span class="account-affix" id="accountSuffixDisplay">@g.gne.go.kr</span>
+        </div>
+
+        <div class="lookup-controls">
+          <span class="range-hint">
+            * 숫자 1~4자리 입력 (예: 5 또는 005 → 005, 1234 → 1234)
+          </span>
+          <div class="lookup-buttons">
+            <button type="button" id="btnClearResult" class="btn btn-secondary" title="단축키: ESC">
+              화면 지우기 (ESC)
+            </button>
+            <button type="submit" id="btnLookup" class="btn btn-primary">
+              비밀번호 조회
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div id="lookupAlert" class="alert-box alert-warning" role="alert"></div>
+    </section>
+
+    <!-- 조회 결과 카드 -->
+    <section id="resultCard" class="card result-card" aria-live="polite">
+      <div class="result-header">
+        <h2 class="card-title">조회 결과</h2>
+        <span id="countdownBadge" class="countdown-badge">
+          <span id="countdownText">17초 후 자동 숨김</span>
+        </span>
+      </div>
+
+      <!-- 전체 계정 주소 -->
+      <div class="result-row">
+        <div class="result-value-group">
+          <div class="result-label">전체 계정 주소</div>
+          <div id="resultAccount" class="account-display"></div>
+        </div>
+        <div class="result-actions">
+          <button type="button" id="btnCopyAccount" class="btn btn-secondary">계정 복사</button>
+        </div>
+      </div>
+
+      <!-- 비밀번호 -->
+      <div class="result-row">
+        <div class="result-value-group">
+          <div class="result-label">비밀번호</div>
+          <div id="resultPassword" class="password-display"></div>
+        </div>
+        <div class="result-actions">
+          <button type="button" id="btnTogglePw" class="btn btn-secondary">보이기</button>
+          <button type="button" id="btnCopyPassword" class="btn btn-primary">비밀번호 복사</button>
+        </div>
+      </div>
+
+      <!-- 문자 구분 범례 -->
+      <div class="char-legend">
+        <span class="legend-item">
+          <span class="legend-swatch" style="background:#0f172a;"></span>영문 (O, l 등)
+        </span>
+        <span class="legend-item">
+          <span class="legend-swatch" style="background:#1d4ed8;"></span>숫자 (0, 1 등)
+        </span>
+        <span class="legend-item">
+          <span class="legend-swatch" style="background:#dc2626;"></span>특수기호 (#, @ 등)
+        </span>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      본 웹앱은 인터넷 연결 없이 브라우저 내부에서만 동작합니다. 공용 PC에서는 사용 후 <strong>파일 비우기</strong>를 누르거나 창을 닫아주세요.
+    </footer>
+  </div>
+
+  <!-- 배포용 HTML 생성 모달 -->
+  <div id="exportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-box">
+      <h3 id="exportModalTitle" class="modal-title">배포용 단일 HTML 파일 만들기</h3>
+      <p id="exportModalDesc" class="modal-desc">현재 불러온 104개 계정 데이터를 단일 HTML 파일에 내장합니다. 배포된 파일에서는 업로드 화면이 숨겨지고 바로 조회할 수 있습니다.</p>
+
+      <form id="exportForm" novalidate="">
+        <div class="form-group">
+          <label for="exportFileName" class="form-label">배포 파일명</label>
+          <input type="text" id="exportFileName" class="form-input" value="계정_비밀번호_조회_배포용.html" required="">
+        </div>
+
+        <div class="form-group">
+          <label for="exportPasscode" class="form-label">접근 암호 설정 (선택 사항)</label>
+          <input type="password" id="exportPasscode" class="form-input" placeholder="비워두면 암호 없이 바로 조회 가능" autocomplete="new-password" value="">
+          <p class="form-help">
+            암호를 입력하면 파일을 열 때 해당 암호를 입력해야만 조회 화면이 열립니다. 데이터는 기본적으로 소스보기로 바로 읽히지 않게 인코딩됩니다.
+          </p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btnCloseExportModal" class="btn btn-secondary">취소</button>
+          <button type="submit" id="btnConfirmExport" class="btn btn-export" style="padding: 9px 16px; font-size: 0.875rem;">
+            배포용 HTML 다운로드
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         내장 배포 데이터 영역 (배포용 HTML 생성 시 자동으로 채워짐)
+         ========================================================= */
+      const EMBEDDED_PAYLOAD = /*__EMBEDDED_START__*/{"locked":false,"count":104,"blob":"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"}/*__EMBEDDED_END__*/;
+
+      /* =========================================================
+         애플리케이션 상태 관리
+         ========================================================= */
+      const DEFAULT_PREFIX = 'cw0000-';
+      const DEFAULT_SUFFIX = '@g.gne.go.kr';
+      const DEFAULT_OBFUSCATION_KEY = 'gne-offline-lookup-v1-salt';
+
+      const state = {
+        fileName: '',
+        rawRows: [],
+        accountColIndex: 0,
+        passwordColIndex: 1,
+        detectedPrefix: DEFAULT_PREFIX,
+        detectedSuffix: DEFAULT_SUFFIX,
+        exactMap: new Map(),   // key: 추출된 원본 숫자 문자열 (예: '005', '104', '1234')
+        intMap: new Map(),     // key: 정수값 (예: 5, 104, 1234)
+        totalRecords: 0,
+        currentResult: null,
+        isPasswordVisible: true,
+        timerId: null,
+        remainingSeconds: 0
+      };
+
+      /* =========================================================
+         DOM 요소 참조
+         ========================================================= */
+      const els = {
+        securityBadgeText: document.getElementById('securityBadgeText'),
+        lockCard: document.getElementById('lockCard'),
+        lockForm: document.getElementById('lockForm'),
+        unlockPasswordInput: document.getElementById('unlockPasswordInput'),
+        lockAlert: document.getElementById('lockAlert'),
+
+        uploadCard: document.getElementById('uploadCard'),
+        dropZone: document.getElementById('dropZone'),
+        fileInput: document.getElementById('fileInput'),
+        btnDownloadTemplate: document.getElementById('btnDownloadTemplate'),
+        fileAlert: document.getElementById('fileAlert'),
+
+        lookupCard: document.getElementById('lookupCard'),
+        compactFileBar: document.getElementById('compactFileBar'),
+        loadedFileName: document.getElementById('loadedFileName'),
+        loadedRecordCount: document.getElementById('loadedRecordCount'),
+        selectAccountCol: document.getElementById('selectAccountCol'),
+        selectPasswordCol: document.getElementById('selectPasswordCol'),
+        btnOpenExportModal: document.getElementById('btnOpenExportModal'),
+        btnClearMemory: document.getElementById('btnClearMemory'),
+
+        exportModal: document.getElementById('exportModal'),
+        exportModalDesc: document.getElementById('exportModalDesc'),
+        exportForm: document.getElementById('exportForm'),
+        exportFileName: document.getElementById('exportFileName'),
+        exportPasscode: document.getElementById('exportPasscode'),
+        btnCloseExportModal: document.getElementById('btnCloseExportModal'),
+
+        accountPrefixDisplay: document.getElementById('accountPrefixDisplay'),
+        accountSuffixDisplay: document.getElementById('accountSuffixDisplay'),
+        lookupForm: document.getElementById('lookupForm'),
+        accountNumInput: document.getElementById('accountNumInput'),
+        btnLookup: document.getElementById('btnLookup'),
+        btnClearResult: document.getElementById('btnClearResult'),
+        chkAutoHide: document.getElementById('chkAutoHide'),
+        lookupAlert: document.getElementById('lookupAlert'),
+
+        resultCard: document.getElementById('resultCard'),
+        resultAccount: document.getElementById('resultAccount'),
+        resultPassword: document.getElementById('resultPassword'),
+        btnCopyAccount: document.getElementById('btnCopyAccount'),
+        btnCopyPassword: document.getElementById('btnCopyPassword'),
+        btnTogglePw: document.getElementById('btnTogglePw'),
+        countdownBadge: document.getElementById('countdownBadge'),
+        countdownText: document.getElementById('countdownText'),
+
+        toast: document.getElementById('toast')
+      };
+
+      /* =========================================================
+         유틸리티: 토스트, 알림, 클립보드 복사
+         ========================================================= */
+      let toastTimer = null;
+      function showToast(message) {
+        els.toast.textContent = message;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('show');
+        }, 2200);
+      }
+
+      function showAlert(el, message) {
+        if (!message) {
+          el.textContent = '';
+          el.classList.remove('visible');
+        } else {
+          el.textContent = message;
+          el.classList.add('visible');
+        }
+      }
+
+      function copyTextToClipboard(text, btnEl, originalText) {
+        let copied = false;
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          textarea.style.top = '0';
+          document.body.appendChild(textarea);
+          textarea.focus();
+          textarea.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(textarea);
+        } catch (err) {
+          copied = false;
+        }
+
+        const onSuccess = () => {
+          showToast('복사됨!');
+          if (btnEl) {
+            btnEl.textContent = '복사됨!';
+            setTimeout(() => {
+              btnEl.textContent = originalText;
+            }, 1400);
+          }
+        };
+
+        if (copied) {
+          onSuccess();
+          return;
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(onSuccess)
+            .catch(() => showToast('복사에 실패했습니다. 직접 선택하여 복사해 주세요.'));
+        } else {
+          showToast('복사에 실패했습니다. 직접 선택하여 복사해 주세요.');
+        }
+      }
+
+      /* =========================================================
+         자체 내장 CSV 파서 (UTF-8 / EUC-KR 자동 감지)
+         ========================================================= */
+      function decodeTextBuffer(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          return new TextDecoder('utf-8').decode(bytes.subarray(3));
+        }
+        try {
+          return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } catch (e) {
+          try {
+            return new TextDecoder('euc-kr').decode(bytes);
+          } catch (e2) {
+            return new TextDecoder('utf-8').decode(bytes);
+          }
+        }
+      }
+
+      function parseCSVText(text) {
+        const rows = [];
+        let currentRow = [];
+        let currentVal = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const nextCh = text[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && nextCh === '"') {
+              currentVal += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              currentVal += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              currentRow.push(currentVal.trim());
+              currentVal = '';
+            } else if (ch === '\r' && nextCh === '\n') {
+              currentRow.push(currentVal.trim());
+              rows.push(currentRow);
+              currentRow = [];
+              currentVal = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              currentRow.push(currentVal.trim());
+              rows.push(currentRow);
+              currentRow = [];
+              currentVal = '';
+            } else {
+              currentVal += ch;
+            }
+          }
+        }
+
+        if (currentVal.length > 0 || currentRow.length > 0) {
+          currentRow.push(currentVal.trim());
+          rows.push(currentRow);
+        }
+
+        return rows.filter(r => r.some(cell => cell !== ''));
+      }
+
+      /* =========================================================
+         자체 내장 XLSX 파서 (순수 JS + DecompressionStream('deflate-raw'))
+         ========================================================= */
+      async function inflateRawBytes(compressedBytes) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('현재 브라우저는 내장 XLSX 압축 해제를 지원하지 않습니다. 최신 Chrome/Edge를 사용하거나 CSV(.csv) 파일로 저장해 이용해 주세요.');
+        }
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(compressedBytes);
+        writer.close();
+
+        const reader = ds.readable.getReader();
+        const chunks = [];
+        let totalLength = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          totalLength += value.length;
+        }
+        const result = new Uint8Array(totalLength);
+        let offset = 0;
+        for (const chunk of chunks) {
+          result.set(chunk, offset);
+          offset += chunk.length;
+        }
+        return result;
+      }
+
+      async function extractZipEntries(arrayBuffer) {
+        const view = new DataView(arrayBuffer);
+        const bytes = new Uint8Array(arrayBuffer);
+        const len = bytes.length;
+
+        let eocdOffset = -1;
+        const minOffset = Math.max(0, len - 65557);
+        for (let i = len - 22; i >= minOffset; i--) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+          }
+        }
+        if (eocdOffset === -1) {
+          throw new Error('유효한 XLSX(ZIP) 파일 형식이 아닙니다.');
+        }
+
+        const totalEntries = view.getUint16(eocdOffset + 10, true);
+        const cdOffset = view.getUint32(eocdOffset + 16, true);
+
+        const entries = new Map();
+        const decoder = new TextDecoder('utf-8');
+        let ptr = cdOffset;
+
+        for (let i = 0; i < totalEntries; i++) {
+          if (view.getUint32(ptr, true) !== 0x02014b50) break;
+          const compressionMethod = view.getUint16(ptr + 10, true);
+          const compressedSize = view.getUint32(ptr + 20, true);
+          const fileNameLength = view.getUint16(ptr + 28, true);
+          const extraFieldLength = view.getUint16(ptr + 30, true);
+          const fileCommentLength = view.getUint16(ptr + 32, true);
+          const localHeaderOffset = view.getUint32(ptr + 42, true);
+
+          const fileName = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + fileNameLength));
+          ptr += 46 + fileNameLength + extraFieldLength + fileCommentLength;
+
+          entries.set(fileName, {
+            compressionMethod,
+            compressedSize,
+            localHeaderOffset
+          });
+        }
+
+        async function readEntryText(entryName) {
+          const entry = entries.get(entryName);
+          if (!entry) return null;
+
+          const lh = entry.localHeaderOffset;
+          if (view.getUint32(lh, true) !== 0x04034b50) {
+            throw new Error('XLSX 내부 파일 헤더를 읽을 수 없습니다.');
+          }
+          const lhNameLen = view.getUint16(lh + 26, true);
+          const lhExtraLen = view.getUint16(lh + 28, true);
+          const dataStart = lh + 30 + lhNameLen + lhExtraLen;
+          const compressedData = bytes.subarray(dataStart, dataStart + entry.compressedSize);
+
+          let rawBytes;
+          if (entry.compressionMethod === 0) {
+            rawBytes = compressedData;
+          } else if (entry.compressionMethod === 8) {
+            rawBytes = await inflateRawBytes(compressedData);
+          } else {
+            throw new Error('지원하지 않는 ZIP 압축 방식입니다. CSV 파일로 저장해 이용해 주세요.');
+          }
+          return decoder.decode(rawBytes);
+        }
+
+        return { entries, readEntryText };
+      }
+
+      function colLettersToIndex(letters) {
+        let index = 0;
+        for (let i = 0; i < letters.length; i++) {
+          index = index * 26 + (letters.charCodeAt(i) - 64);
+        }
+        return index - 1;
+      }
+
+      async function parseXLSXBuffer(arrayBuffer) {
+        const { entries, readEntryText } = await extractZipEntries(arrayBuffer);
+        const parser = new DOMParser();
+
+        // 1. sharedStrings.xml 파싱
+        const sharedStrings = [];
+        const ssXmlText = await readEntryText('xl/sharedStrings.xml');
+        if (ssXmlText) {
+          const ssDoc = parser.parseFromString(ssXmlText, 'application/xml');
+          const siNodes = ssDoc.getElementsByTagName('si');
+          for (let i = 0; i < siNodes.length; i++) {
+            const tNodes = siNodes[i].getElementsByTagName('t');
+            let str = '';
+            for (let j = 0; j < tNodes.length; j++) {
+              str += tNodes[j].textContent || '';
+            }
+            sharedStrings.push(str);
+          }
+        }
+
+        // 2. 첫 번째 워크시트 경로 확인 (xl/worksheets/sheet1.xml 우선)
+        let sheetPath = 'xl/worksheets/sheet1.xml';
+        if (!entries.has(sheetPath)) {
+          for (const key of entries.keys()) {
+            if (/^xl\/worksheets\/sheet\d+\.xml$/i.test(key)) {
+              sheetPath = key;
+              break;
+            }
+          }
+        }
+
+        const sheetXmlText = await readEntryText(sheetPath);
+        if (!sheetXmlText) {
+          throw new Error('엑셀 파일에서 워크시트 데이터를 찾을 수 없습니다.');
+        }
+
+        const sheetDoc = parser.parseFromString(sheetXmlText, 'application/xml');
+        const rowNodes = sheetDoc.getElementsByTagName('row');
+        const rows = [];
+
+        for (let i = 0; i < rowNodes.length; i++) {
+          const cNodes = rowNodes[i].getElementsByTagName('c');
+          const rowArr = [];
+          let fallbackCol = 0;
+
+          for (let j = 0; j < cNodes.length; j++) {
+            const cell = cNodes[j];
+            const ref = cell.getAttribute('r') || '';
+            const match = ref.match(/^([A-Z]+)/i);
+            const colIdx = match ? colLettersToIndex(match[1].toUpperCase()) : fallbackCol;
+            fallbackCol = colIdx + 1;
+
+            const type = cell.getAttribute('t');
+            let value = '';
+
+            if (type === 's') {
+              const vNode = cell.getElementsByTagName('v')[0];
+              if (vNode) {
+                const ssIndex = parseInt(vNode.textContent, 10);
+                value = sharedStrings[ssIndex] !== undefined ? sharedStrings[ssIndex] : '';
+              }
+            } else if (type === 'inlineStr') {
+              const tNodes = cell.getElementsByTagName('t');
+              for (let k = 0; k < tNodes.length; k++) {
+                value += tNodes[k].textContent || '';
+              }
+            } else {
+              const vNode = cell.getElementsByTagName('v')[0];
+              if (vNode) {
+                value = vNode.textContent || '';
+              }
+            }
+
+            while (rowArr.length < colIdx) {
+              rowArr.push('');
+            }
+            rowArr[colIdx] = String(value).trim();
+          }
+
+          if (rowArr.some(v => v !== '')) {
+            rows.push(rowArr);
+          }
+        }
+
+        return rows;
+      }
+
+      /* =========================================================
+         스마트 계정 번호 추출 (001 ~ 9999 지원) 및 열 자동 감지
+         ========================================================= */
+      function parseAccountCell(rawValue) {
+        if (!rawValue) return null;
+        const str = String(rawValue).trim();
+
+        // 1) 이메일 형태: prefix-숫자@domain (예: cw0000-005@g.gne.go.kr, cw0000-1234@g.gne.go.kr)
+        const emailMatch = str.match(/^(.+?-)(\d{1,4})(@.+)$/);
+        if (emailMatch) {
+          return {
+            prefix: emailMatch[1],
+            numStr: emailMatch[2],
+            numInt: parseInt(emailMatch[2], 10),
+            suffix: emailMatch[3],
+            fullAccount: str
+          };
+        }
+
+        // 2) 접두사-숫자 형태 (예: cw0000-005)
+        const dashMatch = str.match(/^(.+?-)(\d{1,4})$/);
+        if (dashMatch) {
+          return {
+            prefix: dashMatch[1],
+            numStr: dashMatch[2],
+            numInt: parseInt(dashMatch[2], 10),
+            suffix: DEFAULT_SUFFIX,
+            fullAccount: `${dashMatch[1]}${dashMatch[2]}${DEFAULT_SUFFIX}`
+          };
+        }
+
+        // 3) 순수 숫자 1~4자리 (예: 5, 005, 104, 1520, 9999)
+        const numMatch = str.match(/^(\d{1,4})$/);
+        if (numMatch) {
+          const numInt = parseInt(numMatch[1], 10);
+          const padded = numMatch[1].length < 3 ? String(numInt).padStart(3, '0') : numMatch[1];
+          return {
+            prefix: DEFAULT_PREFIX,
+            numStr: padded,
+            numInt: numInt,
+            suffix: DEFAULT_SUFFIX,
+            fullAccount: `${DEFAULT_PREFIX}${padded}${DEFAULT_SUFFIX}`
+          };
+        }
+
+        return null;
+      }
+
+      function detectColumns(rows) {
+        if (!rows || rows.length === 0) return { accCol: 0, pwCol: 1 };
+
+        const maxCols = Math.max(...rows.slice(0, 20).map(r => r.length));
+        const headerRow = rows[0] || [];
+        let accCol = -1;
+        let pwCol = -1;
+
+        for (let c = 0; c < maxCols; c++) {
+          const h = (headerRow[c] || '').toLowerCase();
+          if (accCol === -1 && /계정|아이디|id|이메일|email|account|번호/.test(h)) {
+            accCol = c;
+          }
+          if (pwCol === -1 && /비밀번호|비번|패스워드|password|pw|pass/.test(h)) {
+            pwCol = c;
+          }
+        }
+
+        if (accCol === -1) {
+          let bestScore = 0;
+          const sampleRows = rows.slice(0, 30);
+          for (let c = 0; c < maxCols; c++) {
+            let score = 0;
+            for (const r of sampleRows) {
+              const val = r[c] || '';
+              if (val.includes('@')) score += 3;
+              else if (/^\d{1,4}$/.test(val.trim())) score += 1;
+            }
+            if (score > bestScore) {
+              bestScore = score;
+              accCol = c;
+            }
+          }
+        }
+
+        if (accCol === -1) accCol = 0;
+        if (pwCol === -1 || pwCol === accCol) {
+          pwCol = accCol === 0 ? 1 : 0;
+          if (pwCol >= maxCols) pwCol = Math.max(0, maxCols - 1);
+        }
+
+        return { accCol, pwCol };
+      }
+
+      function populateColumnSelectors() {
+        const maxCols = Math.max(...state.rawRows.slice(0, 50).map(r => r.length));
+        const headerRow = state.rawRows[0] || [];
+
+        els.selectAccountCol.innerHTML = '';
+        els.selectPasswordCol.innerHTML = '';
+
+        for (let c = 0; c < maxCols; c++) {
+          const colLetter = String.fromCharCode(65 + (c % 26));
+          const headerText = headerRow[c] ? ` (${headerRow[c].slice(0, 12)})` : '';
+          const label = `${colLetter}열${headerText}`;
+
+          const opt1 = document.createElement('option');
+          opt1.value = c;
+          opt1.textContent = label;
+          if (c === state.accountColIndex) opt1.selected = true;
+          els.selectAccountCol.appendChild(opt1);
+
+          const opt2 = document.createElement('option');
+          opt2.value = c;
+          opt2.textContent = label;
+          if (c === state.passwordColIndex) opt2.selected = true;
+          els.selectPasswordCol.appendChild(opt2);
+        }
+      }
+
+      function rebuildAccountIndex() {
+        state.exactMap.clear();
+        state.intMap.clear();
+        state.totalRecords = 0;
+        state.detectedPrefix = DEFAULT_PREFIX;
+        state.detectedSuffix = DEFAULT_SUFFIX;
+
+        const accIdx = state.accountColIndex;
+        const pwIdx = state.passwordColIndex;
+        let prefixCaptured = false;
+
+        for (let i = 0; i < state.rawRows.length; i++) {
+          const row = state.rawRows[i];
+          const rawAcc = row[accIdx];
+          const rawPw = row[pwIdx];
+
+          const parsed = parseAccountCell(rawAcc);
+          if (parsed && rawPw !== undefined && String(rawPw).trim() !== '') {
+            const record = {
+              account: parsed.fullAccount,
+              password: String(rawPw).trim(),
+              numStr: parsed.numStr,
+              numInt: parsed.numInt
+            };
+
+            state.exactMap.set(parsed.numStr, record);
+            if (!state.intMap.has(parsed.numInt)) {
+              state.intMap.set(parsed.numInt, record);
+            }
+            state.totalRecords += 1;
+
+            if (!prefixCaptured && rawAcc && String(rawAcc).includes('@')) {
+              state.detectedPrefix = parsed.prefix;
+              state.detectedSuffix = parsed.suffix;
+              prefixCaptured = true;
+            }
+          }
+        }
+
+        els.accountPrefixDisplay.textContent = state.detectedPrefix;
+        els.accountSuffixDisplay.textContent = state.detectedSuffix;
+        els.loadedRecordCount.textContent = `총 ${state.totalRecords}개 계정 로드됨`;
+
+        if (state.totalRecords === 0) {
+          showAlert(els.lookupAlert, '유효한 계정/비밀번호를 찾지 못했습니다. 상단의 [계정 열]과 [비밀번호 열]을 확인해 주세요.');
+        } else {
+          showAlert(els.lookupAlert, '');
+        }
+      }
+
+      /* =========================================================
+         파일 처리 핸들러
+         ========================================================= */
+      async function handleFile(file) {
+        if (!file) return;
+        showAlert(els.fileAlert, '');
+        showAlert(els.lookupAlert, '');
+        clearResultView();
+
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (ext !== 'xlsx' && ext !== 'csv') {
+          showAlert(els.fileAlert, '지원하지 않는 파일 형식입니다. 엑셀(.xlsx) 또는 CSV(.csv) 파일을 선택해 주세요.');
+          return;
+        }
+
+        try {
+          const buffer = await file.arrayBuffer();
+          let rows = [];
+
+          if (ext === 'csv') {
+            const text = decodeTextBuffer(buffer);
+            rows = parseCSVText(text);
+          } else if (ext === 'xlsx') {
+            rows = await parseXLSXBuffer(buffer);
+          }
+
+          if (!rows || rows.length === 0) {
+            showAlert(els.fileAlert, '파일에 읽을 수 있는 데이터가 없습니다.');
+            return;
+          }
+
+          state.fileName = file.name;
+          state.rawRows = rows;
+          const detected = detectColumns(rows);
+          state.accountColIndex = detected.accCol;
+          state.passwordColIndex = detected.pwCol;
+
+          els.loadedFileName.textContent = file.name;
+          els.loadedFileName.title = file.name;
+
+          // 파일 업로드 카드를 숨기고 조회 카드 상단의 컴팩트 바 표시
+          els.uploadCard.classList.add('hidden');
+          els.compactFileBar.classList.add('visible');
+
+          populateColumnSelectors();
+          rebuildAccountIndex();
+
+          if (state.totalRecords > 0) {
+            showToast(`총 ${state.totalRecords}개의 계정을 불러왔습니다.`);
+            els.accountNumInput.focus();
+          }
+        } catch (err) {
+          console.error(err);
+          showAlert(els.fileAlert, `파일을 읽는 중 오류가 발생했습니다: ${err.message}`);
+        } finally {
+          els.fileInput.value = '';
+        }
+      }
+
+      /* =========================================================
+         비밀번호 문자 구분 렌더링 (0/O, 1/l, 특수기호 구분)
+         ========================================================= */
+      function renderPasswordDisplay() {
+        if (!state.currentResult) return;
+        const pw = state.currentResult.password;
+        els.resultPassword.innerHTML = '';
+
+        if (!state.isPasswordVisible) {
+          const span = document.createElement('span');
+          span.className = 'password-masked';
+          span.textContent = '•'.repeat(Math.max(8, pw.length));
+          els.resultPassword.appendChild(span);
+          els.btnTogglePw.textContent = '보이기';
+          return;
+        }
+
+        els.btnTogglePw.textContent = '가리기';
+        const frag = document.createDocumentFragment();
+        for (const ch of pw) {
+          const span = document.createElement('span');
+          span.textContent = ch;
+          if (/[0-9]/.test(ch)) {
+            span.className = 'char-num';
+            span.title = '숫자';
+          } else if (/[a-zA-Z]/.test(ch)) {
+            span.className = 'char-alpha';
+            span.title = '영문';
+          } else {
+            span.className = 'char-sym';
+            span.title = '특수기호';
+          }
+          frag.appendChild(span);
+        }
+        els.resultPassword.appendChild(frag);
+      }
+
+      /* =========================================================
+         공용 PC 보안 자동 숨김 타이머 (30초)
+         ========================================================= */
+      function stopAutoHideTimer() {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        els.countdownBadge.classList.remove('visible');
+      }
+
+      function startAutoHideTimer() {
+        stopAutoHideTimer();
+        if (!els.chkAutoHide.checked || !state.currentResult) return;
+
+        state.remainingSeconds = 30;
+        els.countdownText.textContent = `${state.remainingSeconds}초 후 자동 숨김`;
+        els.countdownBadge.classList.add('visible');
+
+        state.timerId = setInterval(() => {
+          state.remainingSeconds -= 1;
+          if (state.remainingSeconds <= 0) {
+            clearResultView();
+            els.accountNumInput.value = '';
+            showToast('보안을 위해 조회 화면이 자동으로 초기화되었습니다.');
+          } else {
+            els.countdownText.textContent = `${state.remainingSeconds}초 후 자동 숨김`;
+          }
+        }, 1000);
+      }
+
+      /* =========================================================
+         조회 및 화면 초기화
+         ========================================================= */
+      function clearResultView() {
+        stopAutoHideTimer();
+        state.currentResult = null;
+        state.isPasswordVisible = true;
+        els.resultCard.classList.remove('visible');
+        els.resultAccount.textContent = '';
+        els.resultPassword.innerHTML = '';
+        showAlert(els.lookupAlert, '');
+      }
+
+      function performLookup(e) {
+        if (e) e.preventDefault();
+        showAlert(els.lookupAlert, '');
+
+        if (state.totalRecords === 0) {
+          showAlert(els.lookupAlert, '먼저 계정·비밀번호가 담긴 엑셀(.xlsx) 또는 CSV(.csv) 파일을 불러와 주세요.');
+          return;
+        }
+
+        const rawInput = els.accountNumInput.value.replace(/\D/g, '');
+        if (!rawInput) {
+          showAlert(els.lookupAlert, '조회할 계정 숫자(1~4자리)를 입력해 주세요.');
+          els.accountNumInput.focus();
+          return;
+        }
+
+        const numInt = parseInt(rawInput, 10);
+        const padded3 = rawInput.length < 3 ? String(numInt).padStart(3, '0') : rawInput;
+
+        // 스마트 매칭: 1) 입력값 그대로 -> 2) 3자리 패딩값 -> 3) 정수값
+        const record =
+          state.exactMap.get(rawInput) ||
+          state.exactMap.get(padded3) ||
+          state.intMap.get(numInt);
+
+        if (!record) {
+          clearResultView();
+          showAlert(els.lookupAlert, `${state.detectedPrefix}${padded3}${state.detectedSuffix} 계정의 비밀번호를 파일에서 찾을 수 없습니다.`);
+          return;
+        }
+
+        els.accountNumInput.value = record.numStr;
+        state.currentResult = record;
+        state.isPasswordVisible = true;
+
+        els.resultAccount.textContent = record.account;
+        renderPasswordDisplay();
+        els.resultCard.classList.add('visible');
+        startAutoHideTimer();
+      }
+
+      /* =========================================================
+         양식 CSV 다운로드 및 메모리 비우기
+         ========================================================= */
+      function downloadTemplateCSV() {
+        const lines = [
+          '계정,비밀번호',
+          'cw0000-001@g.gne.go.kr,cw#01@ab123',
+          'cw0000-002@g.gne.go.kr,cw#02@cd456',
+          'cw0000-1001@g.gne.go.kr,cw#10@ef789'
+        ];
+        const bom = '\uFEFF';
+        const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '계정_비밀번호_양식.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('양식 파일(.csv)을 다운로드했습니다.');
+      }
+
+      function clearMemoryData() {
+        clearResultView();
+        state.fileName = '';
+        state.rawRows = [];
+        state.exactMap.clear();
+        state.intMap.clear();
+        state.totalRecords = 0;
+        state.detectedPrefix = DEFAULT_PREFIX;
+        state.detectedSuffix = DEFAULT_SUFFIX;
+
+        els.accountPrefixDisplay.textContent = DEFAULT_PREFIX;
+        els.accountSuffixDisplay.textContent = DEFAULT_SUFFIX;
+        els.compactFileBar.classList.remove('visible');
+        els.uploadCard.classList.remove('hidden');
+        els.accountNumInput.value = '';
+        showAlert(els.fileAlert, '');
+        showToast('메모리에서 파일 데이터가 완전히 삭제되었습니다.');
+      }
+
+      /* =========================================================
+         배포용 단일 HTML 생성 및 오프라인 암호화/복호화
+         ========================================================= */
+      function fnv1aHash(str) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return h >>> 0;
+      }
+
+      function xorStreamTransform(bytes, keyStr) {
+        let seed = fnv1aHash(keyStr + '::' + DEFAULT_OBFUSCATION_KEY) || 0x12345678;
+        const out = new Uint8Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) {
+          seed ^= seed << 13;
+          seed ^= seed >>> 17;
+          seed ^= seed << 5;
+          out[i] = bytes[i] ^ ((seed >>> 0) & 0xff);
+        }
+        return out;
+      }
+
+      function bytesToBase64(bytes) {
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function base64ToBytes(b64) {
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function encodeEmbeddedPayload(dataObj, passcode) {
+        const jsonStr = JSON.stringify({ v: 1, check: 'GNE_OK', data: dataObj });
+        const rawBytes = new TextEncoder().encode(jsonStr);
+        const key = passcode ? passcode : DEFAULT_OBFUSCATION_KEY;
+        const transformed = xorStreamTransform(rawBytes, key);
+        return {
+          locked: Boolean(passcode),
+          count: dataObj.records.length,
+          blob: bytesToBase64(transformed)
+        };
+      }
+
+      function decodeEmbeddedPayload(payload, passcode) {
+        const key = payload.locked ? passcode : DEFAULT_OBFUSCATION_KEY;
+        const transformed = base64ToBytes(payload.blob);
+        const rawBytes = xorStreamTransform(transformed, key);
+        const jsonStr = new TextDecoder('utf-8').decode(rawBytes);
+        const parsed = JSON.parse(jsonStr);
+        if (!parsed || parsed.check !== 'GNE_OK' || !parsed.data) {
+          throw new Error('INVALID_PASSCODE');
+        }
+        return parsed.data;
+      }
+
+      function loadEmbeddedDataIntoState(dataObj) {
+        state.exactMap.clear();
+        state.intMap.clear();
+        state.totalRecords = 0;
+        state.detectedPrefix = dataObj.prefix || DEFAULT_PREFIX;
+        state.detectedSuffix = dataObj.suffix || DEFAULT_SUFFIX;
+
+        for (const item of dataObj.records) {
+          const record = {
+            account: item.a,
+            password: item.p,
+            numStr: item.n,
+            numInt: parseInt(item.n, 10)
+          };
+          state.exactMap.set(record.numStr, record);
+          if (!state.intMap.has(record.numInt)) {
+            state.intMap.set(record.numInt, record);
+          }
+          state.totalRecords += 1;
+        }
+
+        els.accountPrefixDisplay.textContent = state.detectedPrefix;
+        els.accountSuffixDisplay.textContent = state.detectedSuffix;
+        els.securityBadgeText.textContent = `100% 오프라인 배포용 도구 (총 ${state.totalRecords}개 계정 내장됨)`;
+      }
+
+      function openExportModal() {
+        if (state.totalRecords === 0) {
+          showToast('먼저 계정 데이터가 포함된 파일을 불러와 주세요.');
+          return;
+        }
+        els.exportModalDesc.textContent =
+          `현재 불러온 ${state.totalRecords}개 계정 데이터를 단일 HTML 파일에 내장합니다. 배포된 파일에서는 업로드 화면이 숨겨지고 바로 조회할 수 있습니다.`;
+        els.exportPasscode.value = '';
+        els.exportModal.classList.add('visible');
+        els.exportFileName.focus();
+      }
+
+      function closeExportModal() {
+        els.exportModal.classList.remove('visible');
+      }
+
+      function buildAndDownloadDistributionHTML(e) {
+        if (e) e.preventDefault();
+        if (state.totalRecords === 0) return;
+
+        let fileName = (els.exportFileName.value || '').trim() || '계정_비밀번호_조회_배포용.html';
+        if (!fileName.toLowerCase().endsWith('.html')) {
+          fileName += '.html';
+        }
+        const passcode = els.exportPasscode.value.trim();
+
+        const records = [];
+        for (const rec of state.exactMap.values()) {
+          records.push({ n: rec.numStr, a: rec.account, p: rec.password });
+        }
+
+        const payload = encodeEmbeddedPayload({
+          prefix: state.detectedPrefix,
+          suffix: state.detectedSuffix,
+          records
+        }, passcode);
+
+        // 현재 문서를 깨끗한 초기 상태로 복제하여 배포용 HTML 생성
+        const clone = document.documentElement.cloneNode(true);
+        const removeHiddenIds = ['uploadCard', 'lookupCard'];
+        removeHiddenIds.forEach(id => {
+          const node = clone.querySelector('#' + id);
+          if (node) node.classList.remove('hidden');
+        });
+        const hideIds = ['lockCard'];
+        hideIds.forEach(id => {
+          const node = clone.querySelector('#' + id);
+          if (node) node.classList.add('hidden');
+        });
+        ['compactFileBar', 'resultCard', 'exportModal', 'fileAlert', 'lookupAlert', 'lockAlert', 'countdownBadge'].forEach(id => {
+          const node = clone.querySelector('#' + id);
+          if (node) node.classList.remove('visible');
+        });
+        const toastNode = clone.querySelector('#toast');
+        if (toastNode) {
+          toastNode.classList.remove('show');
+          toastNode.textContent = '';
+        }
+        ['resultAccount', 'resultPassword', 'selectAccountCol', 'selectPasswordCol'].forEach(id => {
+          const node = clone.querySelector('#' + id);
+          if (node) node.innerHTML = '';
+        });
+        ['accountNumInput', 'unlockPasswordInput', 'exportPasscode'].forEach(id => {
+          const node = clone.querySelector('#' + id);
+          if (node) node.setAttribute('value', '');
+        });
+
+        // 스크립트 내부의 EMBEDDED_PAYLOAD 마커 치환
+        const serializedPayload = JSON.stringify(payload).replace(/<\/script/gi, '<\\/script');
+        let htmlString = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const markerRegex = /\/\*__EMBEDDED_START__\*\/[\s\S]*?\/\*__EMBEDDED_END__\*\//;
+
+        if (!markerRegex.test(htmlString)) {
+          showToast('배포 파일 생성 중 오류가 발생했습니다.');
+          return;
+        }
+
+        htmlString = htmlString.replace(
+          markerRegex,
+          `/*__EMBEDDED_START__*/${serializedPayload}/*__EMBEDDED_END__*/`
+        );
+
+        const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        closeExportModal();
+        showToast(`배포용 파일(${fileName})을 다운로드했습니다!`);
+      }
+
+      function initEmbeddedMode() {
+        if (!EMBEDDED_PAYLOAD) return;
+
+        // 배포 모드에서는 업로드 영역과 관리자용 파일 바를 숨김
+        els.uploadCard.classList.add('hidden');
+        els.compactFileBar.classList.remove('visible');
+
+        if (EMBEDDED_PAYLOAD.locked) {
+          els.lookupCard.classList.add('hidden');
+          els.lockCard.classList.remove('hidden');
+          els.securityBadgeText.textContent = `100% 오프라인 배포용 도구 (접근 암호로 보호됨 · 총 ${EMBEDDED_PAYLOAD.count}개 계정)`;
+          els.unlockPasswordInput.focus();
+        } else {
+          try {
+            const dataObj = decodeEmbeddedPayload(EMBEDDED_PAYLOAD, '');
+            loadEmbeddedDataIntoState(dataObj);
+            els.accountNumInput.focus();
+          } catch (err) {
+            showAlert(els.lookupAlert, '내장된 계정 데이터를 불러오는 중 오류가 발생했습니다.');
+          }
+        }
+      }
+
+      /* =========================================================
+         이벤트 리스너 바인딩
+         ========================================================= */
+      els.dropZone.addEventListener('click', () => els.fileInput.click());
+      els.dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          els.fileInput.click();
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        els.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropZone.classList.add('drag-over');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evtName => {
+        els.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropZone.classList.remove('drag-over');
+        });
+      });
+      els.dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+
+      els.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFile(file);
+      });
+
+      els.selectAccountCol.addEventListener('change', () => {
+        state.accountColIndex = parseInt(els.selectAccountCol.value, 10);
+        rebuildAccountIndex();
+        clearResultView();
+      });
+      els.selectPasswordCol.addEventListener('change', () => {
+        state.passwordColIndex = parseInt(els.selectPasswordCol.value, 10);
+        rebuildAccountIndex();
+        clearResultView();
+      });
+
+      // 숫자만 최대 4자리 입력 허용
+      els.accountNumInput.addEventListener('input', () => {
+        const cleaned = els.accountNumInput.value.replace(/\D/g, '').slice(0, 4);
+        if (els.accountNumInput.value !== cleaned) {
+          els.accountNumInput.value = cleaned;
+        }
+      });
+
+      els.lookupForm.addEventListener('submit', performLookup);
+
+      els.btnDownloadTemplate.addEventListener('click', downloadTemplateCSV);
+      els.btnClearMemory.addEventListener('click', clearMemoryData);
+
+      els.btnOpenExportModal.addEventListener('click', openExportModal);
+      els.btnCloseExportModal.addEventListener('click', closeExportModal);
+      els.exportModal.addEventListener('click', (e) => {
+        if (e.target === els.exportModal) closeExportModal();
+      });
+      els.exportForm.addEventListener('submit', buildAndDownloadDistributionHTML);
+
+      els.lockForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        showAlert(els.lockAlert, '');
+        const pass = els.unlockPasswordInput.value.trim();
+        if (!pass) {
+          showAlert(els.lockAlert, '접근 암호를 입력해 주세요.');
+          els.unlockPasswordInput.focus();
+          return;
+        }
+        try {
+          const dataObj = decodeEmbeddedPayload(EMBEDDED_PAYLOAD, pass);
+          loadEmbeddedDataIntoState(dataObj);
+          els.unlockPasswordInput.value = '';
+          els.lockCard.classList.add('hidden');
+          els.lookupCard.classList.remove('hidden');
+          els.accountNumInput.focus();
+          showToast('잠금이 해제되었습니다.');
+        } catch (err) {
+          showAlert(els.lockAlert, '접근 암호가 올바르지 않습니다. 다시 확인해 주세요.');
+          els.unlockPasswordInput.select();
+        }
+      });
+
+      els.btnClearResult.addEventListener('click', () => {
+        clearResultView();
+        els.accountNumInput.value = '';
+        els.accountNumInput.focus();
+      });
+
+      els.btnCopyAccount.addEventListener('click', () => {
+        if (state.currentResult) {
+          copyTextToClipboard(state.currentResult.account, els.btnCopyAccount, '계정 복사');
+        }
+      });
+
+      els.btnCopyPassword.addEventListener('click', () => {
+        if (state.currentResult) {
+          copyTextToClipboard(state.currentResult.password, els.btnCopyPassword, '비밀번호 복사');
+        }
+      });
+
+      els.btnTogglePw.addEventListener('click', () => {
+        state.isPasswordVisible = !state.isPasswordVisible;
+        renderPasswordDisplay();
+      });
+
+      els.chkAutoHide.addEventListener('change', () => {
+        if (els.chkAutoHide.checked) {
+          startAutoHideTimer();
+        } else {
+          stopAutoHideTimer();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (els.exportModal.classList.contains('visible')) {
+            closeExportModal();
+            return;
+          }
+          clearResultView();
+          els.accountNumInput.value = '';
+          els.accountNumInput.focus();
+          showToast('조회 화면을 지웠습니다.');
+        }
+      });
+
+      // 배포용 HTML로 실행된 경우 내장 데이터 자동 초기화
+      initEmbeddedMode();
+    })();
+  </script>
+
+</body></html>
